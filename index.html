@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🤖 Робот-командир | ИИ + Умные границы</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, 'Segoe UI', 'Roboto', sans-serif;
+            background: #0a0f1e;
+            color: #eef4ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: #111827;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            border: 1px solid #2d3a5e;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        h2 {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 0.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .sub {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #8ba3c9;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #1f2a44;
+            padding-bottom: 0.5rem;
+        }
+
+        .grid-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(10, 40px);
+            grid-template-rows: repeat(10, 40px);
+            gap: 3px;
+            background: #030617;
+            padding: 6px;
+            border-radius: 1rem;
+            border: 1px solid #2e3a5f;
+        }
+
+        @media (max-width: 550px) {
+            #grid {
+                grid-template-columns: repeat(10, 30px);
+                grid-template-rows: repeat(10, 30px);
+            }
+        }
+
+        .cell {
+            background: #0f172f;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.05s;
+        }
+
+        .cell.trail {
+            background: #1f4a2c;
+            box-shadow: inset 0 0 0 1px #2ecc71;
+        }
+
+        #robot {
+            width: 70%;
+            height: 70%;
+            background: #22d3ee;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #022c3a;
+            box-shadow: 0 0 8px #67e8f9;
+        }
+
+        .input-panel {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        input {
+            flex: 2;
+            padding: 12px 16px;
+            background: #0a0f1f;
+            border: 1px solid #2e3e6e;
+            border-radius: 30px;
+            color: white;
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #22d3ee;
+        }
+
+        button {
+            background: #2dd4bf;
+            border: none;
+            padding: 10px 18px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            border-radius: 30px;
+            color: #020617;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        button:disabled {
+            background: #334155;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .mic-btn {
+            background: #3b4b76;
+            color: white;
+            padding: 12px;
+            font-size: 1.2rem;
+        }
+
+        .mic-btn.listening {
+            background: #e53e3e;
+            animation: pulseMic 1s infinite;
+        }
+
+        @keyframes pulseMic {
+            0% {
+                box-shadow: 0 0 0 0 rgba(229, 62, 62, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 8px rgba(229, 62, 62, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(229, 62, 62, 0);
+            }
+        }
+
+        #status {
+            margin-top: 12px;
+            background: #0c1122;
+            padding: 8px 12px;
+            border-radius: 30px;
+            text-align: center;
+            font-size: 0.75rem;
+            font-family: monospace;
+            border-left: 3px solid #2dd4bf;
+        }
+
+        .error {
+            border-left-color: #f97316;
+            color: #ffb347;
+            background: #1a1520;
+        }
+
+        .warning-status {
+            border-left-color: #f59e0b;
+            color: #fbbf24;
+        }
+
+        .ai-panel {
+            margin-top: 12px;
+            background: #0a0f1c;
+            border-radius: 18px;
+            padding: 10px 12px;
+            border: 1px solid #2a3650;
+        }
+
+        .ai-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #b9c8ff;
+        }
+
+        #rawResponse {
+            font-size: 0.7rem;
+            background: #030617;
+            padding: 8px 10px;
+            border-radius: 16px;
+            color: #a0b4e0;
+            word-break: break-all;
+            font-family: monospace;
+            margin-bottom: 8px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        #aiAdvice {
+            font-size: 0.75rem;
+            background: #030617;
+            padding: 10px;
+            border-radius: 16px;
+            color: #cbd5f0;
+            word-break: break-word;
+            line-height: 1.4;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 12px;
+            font-size: 0.6rem;
+            color: #7c8db0;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: #1e293b;
+            padding: 4px 8px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+        }
+
+        .token-status {
+            font-size: 0.65rem;
+            color: #22d3ee;
+            text-align: center;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>🤖 Робот-командир <span style="font-size: 0.8rem;">🧠 Умный ИИ + контроль границ</span></h2>
+    <div class="sub">Нейросеть проверяет движение | «назад» работает корректно | никогда не предлагает 0 шагов</div>
+
+    <div class="grid-wrapper">
+        <div id="grid"></div>
+    </div>
+
+    <div style="display: flex; gap: 12px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap;">
+        <span class="badge">📍 позиция: <span id="posX">0</span>,<span id="posY">0</span></span>
+        <span class="badge">🧭 направление: <span id="dirIcon">→</span></span>
+        <span class="badge">🟢 пройдено: <span id="trailCount">1</span></span>
+    </div>
+
+    <div class="input-panel">
+        <input type="text" id="userInput" placeholder="Например: назад 3, или 'вперёд 20', или 'направо и назад 2'">
+        <button id="execBtn" style="background:#2dd4bf;">🧠 ИИ → Выполнить</button>
+        <button id="micBtn" class="mic-btn" title="Голосовая команда">🎤</button>
+    </div>
+
+    <div id="status">💡 Введи команду — ИИ проверит границы и даст совет</div>
+    <div class="token-status">✅ ИИ контролирует: если нельзя двигаться — объяснит и предложит альтернативу</div>
+
+    <div class="ai-panel">
+        <div class="ai-header">
+            <span>📨 JSON от нейросети</span>
+            <span>🤖 Hugging Face AI</span>
+        </div>
+        <div id="rawResponse">—</div>
+        <div class="ai-header" style="margin-top: 6px;">
+            <span>💡 Анализ нейросети + советы</span>
+        </div>
+        <div id="aiAdvice">📡 Ожидание команды...</div>
+    </div>
+    <div class="legend">
+        <span>🟢 зелёный — пройденный путь</span>
+        <span>🔷 стрелка — направление</span>
+        <span>🖱️ двойной клик по полю = сброс</span>
+        <span>🧠 ИИ: "назад" → корректно, не закрашивает лишнее</span>
+    </div>
+</div>
+
+<script>
+    // ========== HUGGING FACE API ==========
+    const HF_TOKEN = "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";
+    const MODEL = "Qwen/Qwen2.5-1.5B-Instruct";
+
+    // ========== РОБОТ ==========
+    const SIZE = 10;
+    let robot = { x: 0, y: 0, dir: 'right' };
+    let trail = new Set();
+    trail.add("0,0");
+    let cells = [];
+    let robotDiv = null;
+    let isBusy = false;
+
+    // Построение сетки
+    function buildGrid() {
+        const gridEl = document.getElementById('grid');
+        gridEl.innerHTML = "";
+        cells = [];
+        for (let row = 0; row < SIZE; row++) {
+            let rowCells = [];
+            for (let col = 0; col < SIZE; col++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.dataset.row = row;
+                cell.dataset.col = col;
+                gridEl.appendChild(cell);
+                rowCells.push(cell);
+            }
+            cells.push(rowCells);
+        }
+        robotDiv = document.createElement('div');
+        robotDiv.id = "robot";
+        robotDiv.textContent = "▶";
+        cells[0][0].appendChild(robotDiv);
+        updateDisplay();
+    }
+
+    function updateDisplay() {
+        for (let i = 0; i < SIZE; i++)
+            for (let j = 0; j < SIZE; j++)
+                cells[i][j].classList.remove('trail');
+        for (const coord of trail) {
+            const [row, col] = coord.split(',').map(Number);
+            if (cells[row] && cells[row][col]) cells[row][col].classList.add('trail');
+        }
+        document.getElementById('posX').innerText = robot.x;
+        document.getElementById('posY').innerText = robot.y;
+        document.getElementById('trailCount').innerText = trail.size;
+        const arrows = { up: '▲', down: '▼', left: '◀', right: '▶' };
+        document.getElementById('dirIcon').innerText = arrows[robot.dir];
+    }
+
+    function renderRobot() {
+        if (!robotDiv) return;
+        const parent = robotDiv.parentElement;
+        if (parent) parent.removeChild(robotDiv);
+        cells[robot.y][robot.x].appendChild(robotDiv);
+        const arrows = { up: '▲', down: '▼', left: '◀', right: '▶' };
+        robotDiv.textContent = arrows[robot.dir];
+    }
+
+    function addTrailIfMoved(oldX, oldY, newX, newY) {
+        if (oldX !== newX || oldY !== newY) {
+            trail.add(`${newY},${newX}`);
+        }
+        updateDisplay();
+    }
+
+    function moveForward() {
+        let oldX = robot.x, oldY = robot.y;
+        let nx = robot.x, ny = robot.y;
+        switch (robot.dir) {
+            case 'right': nx++; break;
+            case 'left': nx--; break;
+            case 'up': ny--; break;
+            case 'down': ny++; break;
+        }
+        if (nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE) {
+            robot.x = nx;
+            robot.y = ny;
+            addTrailIfMoved(oldX, oldY, robot.x, robot.y);
+            renderRobot();
+            return true;
+        }
+        return false;
+    }
+
+    function moveBackward() {
+        let oldX = robot.x, oldY = robot.y;
+        let nx = robot.x, ny = robot.y;
+        switch (robot.dir) {
+            case 'right': nx--; break;
+            case 'left': nx++; break;
+            case 'up': ny++; break;
+            case 'down': ny--; break;
+        }
+        if (nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE) {
+            robot.x = nx;
+            robot.y = ny;
+            addTrailIfMoved(oldX, oldY, robot.x, robot.y);
+            renderRobot();
+            return true;
+        }
+        return false;
+    }
+
+    function turnLeft() {
+        const dirs = ['up', 'right', 'down', 'left'];
+        let idx = dirs.indexOf(robot.dir);
+        robot.dir = dirs[(idx + 3) % 4];
+        renderRobot();
+        updateDisplay();
+    }
+
+    function turnRight() {
+        const dirs = ['up', 'right', 'down', 'left'];
+        let idx = dirs.indexOf(robot.dir);
+        robot.dir = dirs[(idx + 1) % 4];
+        renderRobot();
+        updateDisplay();
+    }
+
+    async function moveUntilWall(direction) {
+        let moved = true;
+        let steps = 0;
+        let turned = false;
+
+        if (direction === 'left') {
+            turnLeft();
+            turned = true;
+        } else if (direction === 'right') {
+            turnRight();
+            turned = true;
+        }
+
+        while (moved && isBusy) {
+            if (direction === 'backward') moved = moveBackward();
+            else moved = moveForward();
+            if (moved) {
+                steps++;
+                await new Promise(r => setTimeout(r, 80));
+            }
+        }
+
+        if (turned) {
+            if (direction === 'left') turnRight();
+            else if (direction === 'right') turnLeft();
+        }
+        return steps;
+    }
+
+    function getMaxPossibleSteps(direction) {
+        switch (direction) {
+            case 'right': return SIZE - 1 - robot.x;
+            case 'left': return robot.x;
+            case 'up': return robot.y;
+            case 'down': return SIZE - 1 - robot.y;
+            default: return 0;
+        }
+    }
+
+    function getBackwardDirection() {
+        switch (robot.dir) {
+            case 'right': return 'left';
+            case 'left': return 'right';
+            case 'up': return 'down';
+            case 'down': return 'up';
+            default: return 'left';
+        }
+    }
+
+    async function executeCommandsSafe(commands) {
+        let warnings = [];
+        for (const cmd of commands) {
+            if (!isBusy) return warnings;
+            try {
+                if (cmd.cmd === 'forward') {
+                    const maxSteps = getMaxPossibleSteps(robot.dir);
+                    const requested = cmd.n || 1;
+                    if (requested > maxSteps) {
+                        if (maxSteps === 0) {
+                            warnings.push(`🚫 Не могу идти вперёд — уже у края! Поверни сначала.`);
+                            continue;
+                        }
+                        warnings.push(`⚠️ Хочешь ${requested} шагов, но до края всего ${maxSteps}. Сделаю ${maxSteps}.`);
+                        for (let i = 0; i < maxSteps; i++) {
+                            if (!isBusy) return warnings;
+                            moveForward();
+                            await new Promise(r => setTimeout(r, 100));
+                        }
+                    } else {
+                        for (let i = 0; i < requested; i++) {
+                            if (!isBusy) return warnings;
+                            const ok = moveForward();
+                            if (!ok) {
+                                warnings.push(`🚧 Стена на шаге ${i + 1}`);
+                                break;
+                            }
+                            await new Promise(r => setTimeout(r, 100));
+                        }
+                    }
+                } else if (cmd.cmd === 'backward') {
+                    const backDir = getBackwardDirection();
+                    const maxSteps = getMaxPossibleSteps(backDir);
+                    const requested = cmd.n || 1;
+                    if (requested > maxSteps) {
+                        if (maxSteps === 0) {
+                            warnings.push(`🚫 Не могу идти назад — уже у края! Поверни сначала.`);
+                            continue;
+                        }
+                        warnings.push(`⚠️ Хочешь ${requested} шагов назад, но до края всего ${maxSteps}. Сделаю ${maxSteps}.`);
+                        for (let i = 0; i < maxSteps; i++) {
+                            if (!isBusy) return warnings;
+                            moveBackward();
+                            await new Promise(r => setTimeout(r, 100));
+                        }
+                    } else {
+                        for (let i = 0; i < requested; i++) {
+                            if (!isBusy) return warnings;
+                            const ok = moveBackward();
+                            if (!ok) {
+                                warnings.push(`🚧 Стена при движении назад`);
+                                break;
+                            }
+                            await new Promise(r => setTimeout(r, 100));
+                        }
+                    }
+                } else if (cmd.cmd === 'left') {
+                    turnLeft();
+                    await new Promise(r => setTimeout(r, 80));
+                } else if (cmd.cmd === 'right') {
+                    turnRight();
+                    await new Promise(r => setTimeout(r, 80));
+                } else if (cmd.cmd === 'move_until_wall') {
+                    await moveUntilWall(cmd.direction || 'forward');
+                }
+            } catch (e) {
+                warnings.push(`Ошибка: ${e.message}`);
+            }
+        }
+        return warnings;
+    }
+
+    // === Запрос к Hugging Face (улучшенный промпт, никогда не предлагает 0 шагов) ===
+    async function callHuggingFace(userText, currentX, currentY, currentDir) {
+        const maxForward = (currentDir === 'right') ? SIZE - 1 - currentX : (currentDir === 'left') ? currentX : (currentDir === 'up') ? currentY : SIZE - 1 - currentY;
+        const maxBackward = (currentDir === 'right') ? currentX : (currentDir === 'left') ? SIZE - 1 - currentX : (currentDir === 'up') ? SIZE - 1 - currentY : currentY;
+
+        const systemPrompt = `Ты — командир робота на поле 10x10 (координаты 0-9).
+Сейчас робот: позиция (${currentX},${currentY}), смотрит ${currentDir === 'right' ? 'направо→' : currentDir === 'left' ? 'налево←' : currentDir === 'up' ? 'вверх↑' : 'вниз↓'}.
+До края вперёд: ${maxForward} шагов, назад: ${maxBackward} шагов.
+
+ВАЖНЕЙШИЕ ПРАВИЛА:
+1. НИКОГДА не предлагай сделать 0 шагов — это бессмысленно. Если пользователь просит "шагов 0" — игнорируй или преврати в 1.
+2. Всегда проверяй границы. Если пользователь просит больше, чем максимум — предложи максимальное возможное число (от 1 до максимума).
+3. Если максимум = 0 — скажи, что нужно сначала повернуть (в error поле).
+
+Формат ответа ТОЛЬКО JSON (без дополнительных слов, только валидный json):
+{
+  "commands": [{"cmd":"forward","n":число} или {"cmd":"backward","n":число} или {"cmd":"left"} или {"cmd":"right"}],
+  "error": null или "текст ошибки (если двигаться нельзя)",
+  "advice": "полезный короткий совет"
+}
+
+Пример: если maxForward=0 и просят "вперёд" → error: "У края! Не могу идти вперёд", advice: "Поверни налево или направо"
+
+Пользователь сказал: "${userText}"`;
+
+        const response = await fetch(`https://api-inference.huggingface.co/models/${MODEL}`, {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${HF_TOKEN}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                inputs: `<|im_start|>system\n${systemPrompt}\n<|im_end|>\n<|im_start|>user\n${userText}\n<|im_end|>\n<|im_start|>assistant\n`,
+                parameters: {
+                    max_new_tokens: 450,
+                    temperature: 0.1,
+                    return_full_text: false
+                }
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`API ошибка ${response.status}`);
+        }
+
+        const result = await response.json();
+        let generated = result[0]?.generated_text || "";
+        document.getElementById('rawResponse').innerHTML = escapeHtml(generated.substring(0, 600));
+
+        let jsonMatch = generated.match(/\{[\s\S]*?\}/);
+        if (jsonMatch) {
+            try {
+                return JSON.parse(jsonMatch[0]);
+            } catch (e) {
+                throw new Error("JSON парсинг не удался");
+            }
+        }
+        throw new Error("Нейросеть не вернула JSON");
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function (m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // === Локальный парсер (без нулевых шагов и с проверкой границ) ===
+    function localSmartParser(text, robotX, robotY, robotDir) {
+        const lower = text.toLowerCase();
+        let commands = [];
+        let warnings = [];
+
+        const maxForward = (robotDir === 'right') ? SIZE - 1 - robotX : (robotDir === 'left') ? robotX : (robotDir === 'up') ? robotY : SIZE - 1 - robotY;
+        const maxBackward = (robotDir === 'right') ? robotX : (robotDir === 'left') ? SIZE - 1 - robotX : (robotDir === 'up') ? SIZE - 1 - robotY : robotY;
+
+        // обработка "до конца"
+        if (lower.includes('до конца') || lower.includes('до упора') || lower.includes('до стены')) {
+            if (lower.includes('налево') || lower.includes('влево')) {
+                if (maxForward > 0) commands.push({ cmd: "move_until_wall", direction: "left" });
+                else warnings.push("Налево нельзя — уже у края!");
+            } else if (lower.includes('направо') || lower.includes('вправо')) {
+                if (maxForward > 0) commands.push({ cmd: "move_until_wall", direction: "right" });
+                else warnings.push("Направо нельзя — уже у края!");
+            } else if (lower.includes('назад')) {
+                if (maxBackward > 0) commands.push({ cmd: "move_until_wall", direction: "backward" });
+                else warnings.push("Назад нельзя — уже у края!");
+            } else {
+                if (maxForward > 0) commands.push({ cmd: "move_until_wall", direction: "forward" });
+                else warnings.push("Вперёд нельзя — уже у края! Поверни.");
+            }
+            return { commands, warnings };
+        }
+
+        const words = lower.split(/\s+/);
+        let i = 0;
+        while (i < words.length) {
+            let w = words[i];
+            if (w === 'налево' || w === 'влево' || w === 'лево') {
+                commands.push({ cmd: "left" });
+                i++;
+            } else if (w === 'направо' || w === 'вправо' || w === 'право') {
+                commands.push({ cmd: "right" });
+                i++;
+            } else if (w === 'вперёд' || w === 'вперед' || w === 'шаг' || w === 'прямо') {
+                let steps = 1;
+                if (i + 1 < words.length && !isNaN(parseInt(words[i + 1]))) {
+                    steps = parseInt(words[i + 1]);
+                    i++;
+                }
+                if (steps <= 0) steps = 1;
+                if (maxForward === 0) {
+                    warnings.push(`🚫 У края! Не могу идти вперёд. Поверни сначала.`);
+                } else if (steps > maxForward) {
+                    warnings.push(`⚠️ Хочешь ${steps} шагов, но до края всего ${maxForward}. Сделаю ${maxForward}.`);
+                    commands.push({ cmd: "forward", n: maxForward });
+                } else {
+                    commands.push({ cmd: "forward", n: steps });
+                }
+                i++;
+            } else if (w === 'назад' || w === 'обратно') {
+                let steps = 1;
+                if (i + 1 < words.length && !isNaN(parseInt(words[i + 1]))) {
+                    steps = parseInt(words[i + 1]);
+                    i++;
+                }
+                if (steps <= 0) steps = 1;
+                if (maxBackward === 0) {
+                    warnings.push(`🚫 У края сзади! Не могу идти назад. Поверни сначала.`);
+                } else if (steps > maxBackward) {
+                    warnings.push(`⚠️ Хочешь ${steps} шагов назад, но до края всего ${maxBackward}. Сделаю ${maxBackward}.`);
+                    commands.push({ cmd: "backward", n: maxBackward });
+                } else {
+                    commands.push({ cmd: "backward", n: steps });
+                }
+                i++;
+            } else if (w === 'и' || w === 'а' || w === 'потом' || w === 'затем') {
+                i++;
+            } else if (!isNaN(parseInt(w))) {
+                let steps = parseInt(w);
+                if (steps <= 0) steps = 1;
+                if (maxForward === 0) {
+                    warnings.push(`🚫 У края! Не могу идти вперёд.`);
+                } else if (steps > maxForward) {
+                    warnings.push(`⚠️ ${steps} шагов? До края всего ${maxForward}. Сделаю ${maxForward}.`);
+                    commands.push({ cmd: "forward", n: maxForward });
+                } else {
+                    commands.push({ cmd: "forward", n: steps });
+                }
+                i++;
+            } else {
+                i++;
+            }
+        }
+
+        if (commands.length === 0 && (lower.includes('иди') || lower.includes('двигайся'))) {
+            if (maxForward > 0) commands.push({ cmd: "forward", n: 1 });
+            else warnings.push("Не могу двигаться — у края! Поверни.");
+        }
+        return { commands, warnings };
+    }
+
+    // ГЛАВНАЯ ФУНКЦИЯ ВЫПОЛНЕНИЯ (ИИ + локальный)
+    async function executeWithAI() {
+        if (isBusy) {
+            document.getElementById('status').innerText = "⏳ Робот уже двигается...";
+            return;
+        }
+        const input = document.getElementById('userInput').value.trim();
+        if (!input) {
+            document.getElementById('status').innerText = "Введите команду!";
+            return;
+        }
+
+        isBusy = true;
+        const btn = document.getElementById('execBtn');
+        const micBtn = document.getElementById('micBtn');
+        btn.disabled = true;
+        micBtn.disabled = true;
+        const statusDiv = document.getElementById('status');
+        const adviceDiv = document.getElementById('aiAdvice');
+
+        statusDiv.innerText = "🧠 Нейросеть анализирует...";
+        adviceDiv.innerHTML = "🤔 Проверка безопасности...";
+        document.getElementById('rawResponse').innerHTML = "⏳ Загрузка...";
+
+        try {
+            let commands = null;
+            let warnings = [];
+            let aiAdvice = "✅ Выполняю команду";
+
+            try {
+                const aiResult = await callHuggingFace(input, robot.x, robot.y, robot.dir);
+                if (aiResult.error && aiResult.error !== null) {
+                    adviceDiv.innerHTML = `⚠️ ${aiResult.error}<br>💡 ${aiResult.advice || "Поверни или выбери другое направление"}`;
+                    statusDiv.innerText = `❌ ${aiResult.error}`;
+                    statusDiv.classList.add('error');
+                    setTimeout(() => statusDiv.classList.remove('error'), 4000);
+                    isBusy = false;
+                    btn.disabled = false;
+                    micBtn.disabled = false;
+                    return;
+                }
+                commands = aiResult.commands;
+                aiAdvice = aiResult.advice || "✅ Безопасно, выполняю";
+                adviceDiv.innerHTML = `✅ ${aiAdvice}<br>📋 Команды: ${JSON.stringify(commands)}`;
+            } catch (apiError) {
+                console.warn("API error, используем локальный ИИ", apiError);
+                const localResult = localSmartParser(input, robot.x, robot.y, robot.dir);
+                commands = localResult.commands;
+                warnings = localResult.warnings;
+                if (warnings.length > 0) {
+                    adviceDiv.innerHTML = `⚠️ ${warnings.join("<br>⚠️ ")}`;
+                    statusDiv.innerText = `⚠️ ${warnings[0]}`;
+                    statusDiv.classList.add('warning-status');
+                } else {
+                    adviceDiv.innerHTML = `🧠 Локальный ИИ: ${JSON.stringify(commands)}<br>✅ Выполняю`;
+                }
+            }
+
+            if (!commands || commands.length === 0) {
+                const localResult = localSmartParser(input, robot.x, robot.y, robot.dir);
+                commands = localResult.commands;
+                if (commands.length === 0) {
+                    throw new Error("Не удалось распознать команду. Попробуйте: 'вперёд 3', 'налево', 'назад 2'");
+                }
+            }
+
+            const execWarnings = await executeCommandsSafe(commands);
+            const allWarnings = [...warnings, ...execWarnings];
+
+            if (allWarnings.length > 0) {
+                statusDiv.innerText = `⚠️ ${allWarnings[0]}`;
+                statusDiv.classList.add('warning-status');
+                adviceDiv.innerHTML += `<br>⚠️ ${allWarnings.join("<br>⚠️ ")}`;
+                setTimeout(() => statusDiv.classList.remove('warning-status'), 4000);
+            } else {
+                statusDiv.innerText = "✅ Готово!";
+            }
+
+        } catch (err) {
+            statusDiv.innerText = `❌ Ошибка: ${err.message}`;
+            statusDiv.classList.add('error');
+            adviceDiv.innerHTML = `💥 Ошибка: ${err.message}<br>➡️ Попробуй: "вперёд 3", "налево", "назад 2"`;
+            setTimeout(() => statusDiv.classList.remove('error'), 4000);
+        } finally {
+            isBusy = false;
+            btn.disabled = false;
+            micBtn.disabled = false;
+        }
+    }
+
+    function reset() {
+        if (isBusy) return;
+        robot = { x: 0, y: 0, dir: 'right' };
+        trail.clear();
+        trail.add("0,0");
+        updateDisplay();
+        renderRobot();
+        document.getElementById('status').innerText = "🔄 Сброшено в начало";
+        document.getElementById('aiAdvice').innerHTML = "🔄 Поле сброшено. ИИ готов!";
+        document.getElementById('rawResponse').innerHTML = "—";
+    }
+
+    // ========== ГОЛОС ==========
+    let recognition = null;
+    function initSpeech() {
+        if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+            document.getElementById('micBtn').disabled = true;
+            return;
+        }
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.lang = 'ru-RU';
+        recognition.interimResults = false;
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById('userInput').value = transcript;
+            document.getElementById('status').innerHTML = `🎙️ "${transcript}"`;
+            executeWithAI();
+            document.getElementById('micBtn').classList.remove('listening');
+        };
+        recognition.onerror = (e) => {
+            document.getElementById('status').innerText = `Ошибка микрофона: ${e.error}`;
+            document.getElementById('micBtn').classList.remove('listening');
+        };
+        recognition.onend = () => {
+            document.getElementById('micBtn').classList.remove('listening');
+        };
+    }
+
+    function startListening() {
+        if (!recognition) {
+            alert("Голос не поддерживается");
+            return;
+        }
+        if (isBusy) {
+            document.getElementById('status').innerText = "Робот занят";
+            return;
+        }
+        recognition.start();
+        document.getElementById('micBtn').classList.add('listening');
+        document.getElementById('status').innerText = "🎤 Слушаю...";
+    }
+
+    function init() {
+        buildGrid();
+        renderRobot();
+        initSpeech();
+        document.getElementById('execBtn').addEventListener('click', executeWithAI);
+        document.getElementById('micBtn').addEventListener('click', startListening);
+        document.getElementById('grid').addEventListener('dblclick', reset);
+        document.getElementById('userInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') executeWithAI();
+        });
+        updateDisplay();
+    }
+
+    init();
+</script>
+</body>
+</html>
